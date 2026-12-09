@@ -65,34 +65,65 @@ const DAY=86400000, today=()=>Math.floor(Date.now()/DAY);
 // correctly twice, spaced apart, to graduate to tomorrow. After 3 misses in
 // one session it is parked until tomorrow instead of being drilled to death,
 // because massed repetition in one sitting does not stick.
-const DAILY_CAP=20; // max cards offered per day
+const DAILY_CAP=20; // Ali's cap: at most 20 cards offered per day
+// Anki-style scheduler (SM-2 variant, Anki defaults):
+// - New cards go through learning steps inside the session (Anki: 1m, 10m;
+//   here approximated by card-count gaps), then graduate to a 1-day interval.
+//   Easy on a new card graduates immediately to 4 days.
+// - Review cards: Hard = interval x1.2, Good = interval x ease (starts 2.5),
+//   Easy = interval x ease x1.3. Ease changes: Again -0.20, Hard -0.15,
+//   Good 0, Easy +0.15, minimum 1.3. Mistakes while learning don't touch ease.
+// - Again on a review card = lapse: one relearning step in-session, then 1 day.
+// - Intervals get a small random fuzz so cards learned together spread out.
+const LEARN_GAPS=[3,10], RELEARN_GAP=10;
 let cards=[], progress=JSON.parse(localStorage.getItem('srs-progress')||'{}');
 let localCards=JSON.parse(localStorage.getItem('srs-local-cards')||'[]');
 let queue=[], current=null, shown=false, session={};
 let totalToday=0, doneToday=0;
 function save(){localStorage.setItem('srs-progress',JSON.stringify(progress));localStorage.setItem('srs-local-cards',JSON.stringify(localCards));}
-function state(id){return progress[id]||{ef:2.5,interval:0,reps:0,due:0,lapses:0};}
-function nextInterval(s,g){
-  // Ali's rules: hard = tomorrow, good = 2 days, easy = 3 days.
-  // Later reviews stretch from that base by the ease factor.
-  const base={1:1,2:2,3:3}[g];
-  if(s.reps===0)return base;
-  return Math.max(base,Math.round(base*Math.pow(s.ef/2.5,s.reps)));
+function state(id){const s=progress[id]||{ef:2.5,interval:0,reps:0,due:0,lapses:0,phase:'new',step:0};if(!s.phase){s.phase=s.reps>0?'review':'new';s.step=0;s.interval=Math.max(1,s.interval||1);}return s;}
+function fuzz(iv){return iv<3?iv:Math.max(2,Math.round(iv*(0.95+Math.random()*0.1)));}
+function reviewInterval(s,g){
+  const hard=Math.max(s.interval+1,Math.round(s.interval*1.2));
+  if(g===1)return hard;
+  const good=Math.max(hard+1,Math.round(s.interval*s.ef));
+  if(g===2)return good;
+  return Math.max(good+1,Math.round(s.interval*s.ef*1.3));
+}
+function buttonLabel(s,g){
+  if(s.phase==='new'||s.phase==='learning'){
+    if(g===0)return 'کمی بعد، همین نشست';
+    if(g===1)return 'کمی بعد، همین نشست';
+    if(g===3)return '۴ روز دیگر';
+    return s.step>=LEARN_GAPS.length-1?'فردا':'کمی بعد، همین نشست';
+  }
+  if(s.phase==='relearning')return g===0?'کمی بعد، همین نشست':'فردا';
+  return g===0?'کمی بعد، همین نشست':fmtIv(reviewInterval(s,g));
 }
 
+function requeue(card,gap){queue.splice(Math.min(gap,queue.length),0,card);}
 function grade(g){
   const s=state(current.id);
-  if(g===0){
-    // Not known: no same-session loop. It returns next session (tomorrow),
-    // first in line, so retrieval is spaced instead of massed.
-    s.lapses++; s.reps=0; s.interval=1; s.due=today()+1;
-    s.ef=Math.max(1.3,s.ef-0.2);
-  } else {
-    const iv=nextInterval(s,g);
-    s.reps++; s.interval=iv; s.due=today()+iv;
-    s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));
+  if(s.phase==='new'||s.phase==='learning'){
+    s.phase='learning';
+    if(g===0){s.step=0;requeue(current,LEARN_GAPS[0]);}
+    else if(g===1){requeue(current,LEARN_GAPS[Math.min(s.step,LEARN_GAPS.length-1)]);}
+    else if(g===3){s.phase='review';s.reps=1;s.interval=4;s.due=today()+4;doneToday++;}
+    else if(s.step>=LEARN_GAPS.length-1){s.phase='review';s.reps=1;s.interval=1;s.due=today()+1;doneToday++;}
+    else{s.step++;requeue(current,LEARN_GAPS[s.step]);}
+  } else if(s.phase==='relearning'){
+    if(g===0)requeue(current,RELEARN_GAP);
+    else{s.phase='review';s.interval=1;s.due=today()+1;doneToday++;}
+  } else { // review
+    if(g===0){s.lapses++;s.ef=Math.max(1.3,s.ef-0.2);s.phase='relearning';requeue(current,RELEARN_GAP);}
+    else{
+      const iv=fuzz(reviewInterval(s,g));
+      s.reps++;s.interval=iv;s.due=today()+iv;
+      s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));
+      doneToday++;
+    }
   }
-  progress[current.id]=s; save(); doneToday++; next();
+  progress[current.id]=s;save();next();
 }
 function fmtIv(iv){return iv===1?'فردا':iv+' روز دیگر';}
 function render(){
@@ -112,14 +143,16 @@ function render(){
   document.getElementById('showBtn').style.display=shown?'none':'block';
   document.getElementById('grades').style.display=shown?'grid':'none';
   if(shown){const s=state(current.id);
-    document.getElementById('t0').textContent='نشست بعدی، فردا';
-    [1,2,3].forEach(g=>document.getElementById('t'+g).textContent=fmtIv(nextInterval(s,g)));}
+    [0,1,2,3].forEach(g=>document.getElementById('t'+g).textContent=buttonLabel(s,g));}
 }
 function next(){current=queue.shift()||null;shown=false;render();}
 function buildQueue(){
-  queue=cards.filter(c=>state(c.id).due<=today())
-    .sort((a,b)=>(state(b.id).lapses-state(a.id).lapses)||((b.priority||1)-(a.priority||1))||(state(a.id).due-state(b.id).due))
-    .slice(0,DAILY_CAP);
+  const due=cards.filter(c=>state(c.id).due<=today());
+  const reviews=due.filter(c=>state(c.id).phase==='review'||state(c.id).phase==='relearning')
+    .sort((a,b)=>state(a.id).due-state(b.id).due);
+  const fresh=due.filter(c=>state(c.id).phase==='new'||state(c.id).phase==='learning')
+    .sort((a,b)=>((b.priority||1)-(a.priority||1)));
+  queue=[...reviews,...fresh].slice(0,DAILY_CAP);
   totalToday=queue.length; doneToday=0; session={};
   next();
 }
