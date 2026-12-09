@@ -5,30 +5,43 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>مرور زبان علی</title>
 <style>
-:root{--bg:#0f172a;--card:#1e293b;--text:#f1f5f9;--muted:#94a3b8;--accent:#38bdf8;--good:#22c55e;--hard:#f59e0b;--again:#ef4444;--easy:#a78bfa}
-*{box-sizing:border-box}body{margin:0;font-family:Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-header{padding:16px;text-align:center}h1{margin:0;font-size:22px}.stats{color:var(--muted);margin-top:6px;font-size:14px}
-main{max-width:640px;margin:0 auto;padding:16px}
-.flash{background:var(--card);border-radius:16px;padding:36px 20px;text-align:center;min-height:220px;display:flex;flex-direction:column;justify-content:center;gap:14px;box-shadow:0 10px 30px rgba(0,0,0,.35)}
-.front{font-size:30px;font-weight:bold;direction:ltr}.back{font-size:22px;color:var(--accent)}.example{color:var(--muted);direction:ltr;font-size:15px}
-.tag{font-size:12px;color:var(--muted)}
-button{border:0;border-radius:10px;padding:12px 18px;font-size:16px;cursor:pointer;font-family:inherit}
-.show{width:100%;margin-top:16px;background:var(--accent);color:#082f49;font-weight:bold}
+*{box-sizing:border-box}
+body{margin:0;font-family:Tahoma,Arial,sans-serif;color:#f8fafc;min-height:100vh;background:radial-gradient(1000px 600px at 80% -10%,#1d4ed8 0,transparent 60%),radial-gradient(800px 500px at 0 110%,#7c3aed 0,transparent 55%),#0b1120}
+header{padding:22px 16px 6px;text-align:center}
+h1{margin:0;font-size:26px;letter-spacing:.5px}
+.stats{color:#cbd5e1;margin-top:8px;font-size:14px}
+main{max-width:660px;margin:0 auto;padding:16px}
+.bar{height:10px;background:rgba(255,255,255,.12);border-radius:99px;overflow:hidden;margin:14px 0}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);border-radius:99px;transition:width .4s}
+.flash{background:linear-gradient(160deg,rgba(255,255,255,.10),rgba(255,255,255,.03));border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(8px);border-radius:22px;padding:42px 22px;text-align:center;min-height:250px;display:flex;flex-direction:column;justify-content:center;gap:16px;box-shadow:0 24px 50px rgba(0,0,0,.45);cursor:pointer;transition:transform .15s}
+.flash:active{transform:scale(.99)}
+.front{font-size:36px;font-weight:bold;direction:ltr;line-height:1.3}
+.back{font-size:24px;color:#7dd3fc;animation:fade .3s}
+.example{color:#cbd5e1;direction:ltr;font-size:15px;animation:fade .3s}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1}}
+.tag{font-size:12px;color:#94a3b8}
+.hint{font-size:12px;color:#64748b}
+button{border:0;border-radius:12px;padding:13px 18px;font-size:16px;cursor:pointer;font-family:inherit;transition:filter .15s,transform .1s}
+button:hover{filter:brightness(1.12)}button:active{transform:scale(.97)}
+.show{width:100%;margin-top:16px;background:linear-gradient(90deg,#38bdf8,#818cf8);color:#0b1120;font-weight:bold;font-size:17px}
 .grades{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
-.grades button{color:#fff;font-weight:bold}.again{background:var(--again)}.hard{background:var(--hard)}.good{background:var(--good)}.easy{background:var(--easy)}
-.grades small{display:block;font-weight:normal;font-size:12px;opacity:.9}
-.panel{background:var(--card);border-radius:16px;padding:16px;margin-top:20px}
-input,textarea{width:100%;padding:10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:var(--text);margin:6px 0;font-family:inherit}
-.row{display:flex;gap:8px;flex-wrap:wrap}.row button{background:#334155;color:var(--text)}
-ul{list-style:none;padding:0;margin:0}li{padding:8px 0;border-bottom:1px solid #334155;font-size:14px}
-li b{direction:ltr;display:inline-block}.due{color:var(--hard)}
+.grades button{color:#fff;font-weight:bold}
+.again{background:#dc2626}.hard{background:#d97706}.good{background:#16a34a}.easy{background:#7c3aed}
+.grades small{display:block;font-weight:normal;font-size:12px;opacity:.92;margin-top:2px}
+.panel{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:18px;padding:16px;margin-top:20px}
+input{width:100%;padding:11px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.3);color:#f8fafc;margin:6px 0;font-family:inherit}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row button{background:rgba(255,255,255,.12);color:#f8fafc}
+ul{list-style:none;padding:0;margin:0}li{padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08);font-size:14px}
+li b{direction:ltr;display:inline-block}.due{color:#fbbf24}
+.done{font-size:20px;line-height:1.9}
 </style>
 </head>
 <body>
-<header><h1>مرور زبان علی</h1><div class="stats" id="stats"></div></header>
+<header><h1>📚 مرور زبان علی</h1><div class="stats" id="stats"></div></header>
 <main>
+<div class="bar"><i id="barFill"></i></div>
 <div class="flash" id="flash"></div>
-<button class="show" id="showBtn">نمایش معنی</button>
+<button class="show" id="showBtn">نمایش معنی <span class="hint">(Space)</span></button>
 <div class="grades" id="grades" style="display:none">
 <button class="again" data-g="0">بلد نبودم<small id="t0"></small></button>
 <button class="hard" data-g="1">سخت بود<small id="t1"></small></button>
@@ -42,62 +55,101 @@ li b{direction:ltr;display:inline-block}.due{color:var(--hard)}
 <button class="show" id="addBtn">افزودن</button></div>
 <div class="panel"><h3>پشتیبان و همگام‌سازی</h3>
 <div class="row"><button id="exportBtn">دانلود پشتیبان</button><button id="importBtn">وارد کردن پشتیبان</button><input type="file" id="importFile" accept=".json" style="display:none"></div>
-<p style="color:var(--muted);font-size:13px">کارت‌های اصلی در data/cards.json ریپو هستند و Muse مستقیم همان فایل را به‌روز می‌کند. پیشرفت مرور در مرورگر ذخیره می‌شود؛ با پشتیبان می‌توانی آن را جابه‌جا کنی.</p></div>
+<p style="color:#94a3b8;font-size:13px">کارت‌های اصلی در data/cards.json ریپو هستند و Muse مستقیم همان فایل را به‌روز می‌کند. پیشرفت مرور در مرورگر ذخیره می‌شود.</p></div>
 <div class="panel"><h3>همه کارت‌ها</h3><input id="search" placeholder="جستجو..."><ul id="list"></ul></div>
 </main>
 <script>
 const DAY=86400000, today=()=>Math.floor(Date.now()/DAY);
+// Learning steps within a session (like Anki): a missed card returns after
+// several other cards, not immediately and not endlessly. It must be answered
+// correctly twice, spaced apart, to graduate to tomorrow. After 3 misses in
+// one session it is parked until tomorrow instead of being drilled to death,
+// because massed repetition in one sitting does not stick.
+const REQUEUE_GAP=6, GRADUATE_HITS=2, MAX_MISSES=3;
 let cards=[], progress=JSON.parse(localStorage.getItem('srs-progress')||'{}');
 let localCards=JSON.parse(localStorage.getItem('srs-local-cards')||'[]');
-let queue=[], current=null, shown=false;
+let queue=[], current=null, shown=false, session={};
+let totalToday=0, doneToday=0;
 function save(){localStorage.setItem('srs-progress',JSON.stringify(progress));localStorage.setItem('srs-local-cards',JSON.stringify(localCards));}
 function state(id){return progress[id]||{ef:2.5,interval:0,reps:0,due:0,lapses:0};}
 function nextInterval(s,g){
-  if(g===0)return 0;
-  if(s.reps===0)return g===1?1:g===2?1:4;
-  if(s.reps===1)return g===1?2:g===2?6:10;
+  if(g===0)return 1;
+  if(s.reps===0)return g===1?1:g===2?2:4;
+  if(s.reps===1)return g===1?3:g===2?6:10;
   const f=g===1?1.2:g===2?s.ef:s.ef*1.3;
-  return Math.max(1,Math.round(s.interval*f));
+  return Math.max(2,Math.round(s.interval*f));
+}
+function requeue(card){
+  const pos=Math.min(REQUEUE_GAP,queue.length);
+  queue.splice(pos,0,card);
 }
 function grade(g){
-  const s=state(current.id), iv=nextInterval(s,g);
-  if(g===0){s.reps=0;s.lapses++;s.ef=Math.max(1.3,s.ef-0.2);s.interval=0;s.due=today();}
-  else{s.reps++;s.interval=iv;s.due=today()+iv;s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));}
-  progress[current.id]=s;save();
-  if(g===0)queue.push(current);
-  next();
+  const s=state(current.id), sess=session[current.id]||(session[current.id]={hits:0,misses:0});
+  if(g===0){
+    sess.misses++; sess.hits=0; s.lapses++;
+    s.ef=Math.max(1.3,s.ef-0.2);
+    if(sess.misses>=MAX_MISSES){ // park until tomorrow, stop drilling
+      s.reps=0; s.interval=1; s.due=today()+1; doneToday++;
+    } else requeue(current);
+  } else if(g===1 && s.reps===0 && sess.hits===0){
+    // shaky new card: one more spaced look this session
+    sess.hits++; requeue(current);
+  } else {
+    sess.hits++;
+    if(s.reps===0 && sess.hits<GRADUATE_HITS && g<3){
+      requeue(current); // needs a second spaced success to graduate
+    } else {
+      const iv=nextInterval(s,g);
+      s.reps++; s.interval=iv; s.due=today()+iv;
+      s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));
+      doneToday++;
+    }
+  }
+  progress[current.id]=s; save(); next();
 }
-function fmtIv(iv){return iv===0?'همین امروز':iv===1?'فردا':iv+' روز دیگر';}
+function fmtIv(iv){return iv===1?'فردا':iv+' روز دیگر';}
 function render(){
   const due=cards.filter(c=>state(c.id).due<=today()).length;
-  document.getElementById('stats').textContent=`کارت‌ها: ${cards.length} | آماده مرور امروز: ${due} | در صف: ${queue.length}`;
+  document.getElementById('stats').textContent=`کارت‌ها: ${cards.length} | آماده مرور: ${due} | انجام‌شده این نشست: ${doneToday} از ${totalToday}`;
+  document.getElementById('barFill').style.width=(totalToday?Math.round(doneToday/totalToday*100):100)+'%';
   const q=document.getElementById('search').value.trim().toLowerCase();
   document.getElementById('list').innerHTML=cards.filter(c=>!q||c.front.toLowerCase().includes(q)||c.back.includes(q))
     .sort((a,b)=>state(a.id).due-state(b.id).due)
     .map(c=>{const s=state(c.id),d=s.due-today();return `<li><b>${c.front}</b> — ${c.back} <span class="${d<=0?'due':''}">(${d<=0?'امروز':d+' روز دیگر'})</span></li>`;}).join('');
   const f=document.getElementById('flash');
-  if(!current){f.innerHTML='<div class="front">🎉</div><div>مرور امروز تمام شد. آفرین!</div>';
+  if(!current){f.innerHTML='<div class="done">🎉<br>مرور امروز تمام شد.<br>کلمه‌های ضعیف فردا دوباره برمی‌گردن؛ همین فاصله‌ست که تو ذهن موندگارشون می‌کنه.</div>';
     document.getElementById('showBtn').style.display='none';document.getElementById('grades').style.display='none';return;}
-  f.innerHTML=`<div class="tag">${current.tag||''} ${'⭐'.repeat(current.priority||1)}</div><div class="front">${current.front}</div>`+
-    (shown?`<div class="back">${current.back}</div>${current.example?`<div class="example">${current.example}</div>`:''}`:'');
+  const sess=session[current.id];
+  f.innerHTML=`<div class="tag">${current.tag||''} ${'⭐'.repeat(current.priority||1)}${sess&&sess.misses?' · تلاش دوباره':''}</div><div class="front">${current.front}</div>`+
+    (shown?`<div class="back">${current.back}</div>${current.example?`<div class="example">${current.example}</div>`:''}`:'<div class="hint">معنی رو تو ذهنت بگو، بعد کلیک کن</div>');
   document.getElementById('showBtn').style.display=shown?'none':'block';
   document.getElementById('grades').style.display=shown?'grid':'none';
-  if(shown){const s=state(current.id);[0,1,2,3].forEach(g=>document.getElementById('t'+g).textContent=fmtIv(nextInterval(s,g)));}
+  if(shown){const s=state(current.id);
+    document.getElementById('t0').textContent='کمی بعد، همین نشست';
+    [1,2,3].forEach(g=>document.getElementById('t'+g).textContent=
+      (s.reps===0&&g<3&&(!sess||sess.hits===0))?'یک بار دیگر همین نشست':fmtIv(nextInterval(s,g)));}
 }
 function next(){current=queue.shift()||null;shown=false;render();}
 function buildQueue(){
   queue=cards.filter(c=>state(c.id).due<=today())
     .sort((a,b)=>((b.priority||1)-(a.priority||1))||(state(a.id).due-state(b.id).due));
+  totalToday=queue.length; doneToday=0; session={};
   next();
 }
 document.getElementById('showBtn').onclick=()=>{shown=true;render();};
+document.getElementById('flash').onclick=()=>{if(!shown&&current){shown=true;render();}};
 document.querySelectorAll('.grades button').forEach(b=>b.onclick=()=>grade(+b.dataset.g));
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT')return;
+  if(e.code==='Space'){e.preventDefault();if(!shown&&current){shown=true;render();}}
+  if(shown&&['1','2','3','4'].includes(e.key))grade(+e.key-1);
+});
 document.getElementById('search').oninput=render;
 document.getElementById('addBtn').onclick=()=>{
   const front=document.getElementById('newFront').value.trim(),back=document.getElementById('newBack').value.trim();
   if(!front||!back)return alert('کلمه و معنی را بنویس');
   const card={id:'local-'+Date.now(),front,back,example:document.getElementById('newExample').value.trim(),tag:'manual',priority:2,added:new Date().toISOString().slice(0,10)};
-  localCards.push(card);cards.push(card);save();queue.push(card);if(!current)next();else render();
+  localCards.push(card);cards.push(card);save();totalToday++;queue.push(card);if(!current)next();else render();
   document.getElementById('newFront').value=document.getElementById('newBack').value=document.getElementById('newExample').value='';
 };
 document.getElementById('exportBtn').onclick=()=>{
