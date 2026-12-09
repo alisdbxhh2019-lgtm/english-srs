@@ -65,7 +65,7 @@ const DAY=86400000, today=()=>Math.floor(Date.now()/DAY);
 // correctly twice, spaced apart, to graduate to tomorrow. After 3 misses in
 // one session it is parked until tomorrow instead of being drilled to death,
 // because massed repetition in one sitting does not stick.
-const REQUEUE_GAP=6, GRADUATE_HITS=2, MAX_MISSES=3;
+const DAILY_CAP=20; // max cards offered per day
 let cards=[], progress=JSON.parse(localStorage.getItem('srs-progress')||'{}');
 let localCards=JSON.parse(localStorage.getItem('srs-local-cards')||'[]');
 let queue=[], current=null, shown=false, session={};
@@ -73,39 +73,26 @@ let totalToday=0, doneToday=0;
 function save(){localStorage.setItem('srs-progress',JSON.stringify(progress));localStorage.setItem('srs-local-cards',JSON.stringify(localCards));}
 function state(id){return progress[id]||{ef:2.5,interval:0,reps:0,due:0,lapses:0};}
 function nextInterval(s,g){
-  if(g===0)return 1;
-  if(s.reps===0)return g===1?1:g===2?2:4;
-  if(s.reps===1)return g===1?3:g===2?6:10;
-  const f=g===1?1.2:g===2?s.ef:s.ef*1.3;
-  return Math.max(2,Math.round(s.interval*f));
+  // Ali's rules: hard = tomorrow, good = 2 days, easy = 3 days.
+  // Later reviews stretch from that base by the ease factor.
+  const base={1:1,2:2,3:3}[g];
+  if(s.reps===0)return base;
+  return Math.max(base,Math.round(base*Math.pow(s.ef/2.5,s.reps)));
 }
-function requeue(card){
-  const pos=Math.min(REQUEUE_GAP,queue.length);
-  queue.splice(pos,0,card);
-}
+
 function grade(g){
-  const s=state(current.id), sess=session[current.id]||(session[current.id]={hits:0,misses:0});
+  const s=state(current.id);
   if(g===0){
-    sess.misses++; sess.hits=0; s.lapses++;
+    // Not known: no same-session loop. It returns next session (tomorrow),
+    // first in line, so retrieval is spaced instead of massed.
+    s.lapses++; s.reps=0; s.interval=1; s.due=today()+1;
     s.ef=Math.max(1.3,s.ef-0.2);
-    if(sess.misses>=MAX_MISSES){ // park until tomorrow, stop drilling
-      s.reps=0; s.interval=1; s.due=today()+1; doneToday++;
-    } else requeue(current);
-  } else if(g===1 && s.reps===0 && sess.hits===0){
-    // shaky new card: one more spaced look this session
-    sess.hits++; requeue(current);
   } else {
-    sess.hits++;
-    if(s.reps===0 && sess.hits<GRADUATE_HITS && g<3){
-      requeue(current); // needs a second spaced success to graduate
-    } else {
-      const iv=nextInterval(s,g);
-      s.reps++; s.interval=iv; s.due=today()+iv;
-      s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));
-      doneToday++;
-    }
+    const iv=nextInterval(s,g);
+    s.reps++; s.interval=iv; s.due=today()+iv;
+    s.ef=Math.max(1.3,s.ef+(g===1?-0.15:g===3?0.15:0));
   }
-  progress[current.id]=s; save(); next();
+  progress[current.id]=s; save(); doneToday++; next();
 }
 function fmtIv(iv){return iv===1?'فردا':iv+' روز دیگر';}
 function render(){
@@ -117,7 +104,7 @@ function render(){
     .sort((a,b)=>state(a.id).due-state(b.id).due)
     .map(c=>{const s=state(c.id),d=s.due-today();return `<li><b>${c.front}</b> — ${c.back} <span class="${d<=0?'due':''}">(${d<=0?'امروز':d+' روز دیگر'})</span></li>`;}).join('');
   const f=document.getElementById('flash');
-  if(!current){f.innerHTML='<div class="done">🎉<br>مرور امروز تمام شد.<br>کلمه‌های ضعیف فردا دوباره برمی‌گردن؛ همین فاصله‌ست که تو ذهن موندگارشون می‌کنه.</div>';
+  if(!current){f.innerHTML='<div class="done">🎉<br>مرور امروز تمام شد.<br>کلمه‌های ضعیف نشست بعدی برمی‌گردن؛ همین فاصله‌ست که تو ذهن موندگارشون می‌کنه.</div>';
     document.getElementById('showBtn').style.display='none';document.getElementById('grades').style.display='none';return;}
   const sess=session[current.id];
   f.innerHTML=`<div class="tag">${current.tag||''} ${'⭐'.repeat(current.priority||1)}${sess&&sess.misses?' · تلاش دوباره':''}</div><div class="front">${current.front}</div>`+
@@ -125,14 +112,14 @@ function render(){
   document.getElementById('showBtn').style.display=shown?'none':'block';
   document.getElementById('grades').style.display=shown?'grid':'none';
   if(shown){const s=state(current.id);
-    document.getElementById('t0').textContent='کمی بعد، همین نشست';
-    [1,2,3].forEach(g=>document.getElementById('t'+g).textContent=
-      (s.reps===0&&g<3&&(!sess||sess.hits===0))?'یک بار دیگر همین نشست':fmtIv(nextInterval(s,g)));}
+    document.getElementById('t0').textContent='نشست بعدی، فردا';
+    [1,2,3].forEach(g=>document.getElementById('t'+g).textContent=fmtIv(nextInterval(s,g)));}
 }
 function next(){current=queue.shift()||null;shown=false;render();}
 function buildQueue(){
   queue=cards.filter(c=>state(c.id).due<=today())
-    .sort((a,b)=>((b.priority||1)-(a.priority||1))||(state(a.id).due-state(b.id).due));
+    .sort((a,b)=>(state(b.id).lapses-state(a.id).lapses)||((b.priority||1)-(a.priority||1))||(state(a.id).due-state(b.id).due))
+    .slice(0,DAILY_CAP);
   totalToday=queue.length; doneToday=0; session={};
   next();
 }
